@@ -201,6 +201,10 @@ def test_add_search_update_and_phone_sync(env):
         ],
     )
     assert call(http, access, "search_cards", query="japon")["cards"][0]["id"] == "old1"
+    assert call(http, access, "search_cards", query="QU'EST-CE")["total_matches"] == 1
+    fake_phone.upload_mirror(http, phone, [{"id": "e1", "deck": "x", "front": "L'Été", "back": "summer"},
+                                           {"id": "old1", "deck": "Mes cartes", "front": "Capitale du Japon", "back": "Tokyo"}])
+    assert call(http, access, "search_cards", query="ete")["cards"][0]["id"] == "e1"
     assert "error" in call(http, access, "update_card", id="nope", back="x")
 
     call(http, access, "update_card", id="old1", back="Tokyo (東京)")
@@ -276,4 +280,4 @@ def test_link_page_and_assetlinks(env):
     assert "cardpass://pair" in http.get("/link").text
     r = http.get("/.well-known/assetlinks.json")
     assert r.status_code == 200 and r.headers["content-type"].startswith("application/json")
-    assert r.json()[0]["target"]["package_name"] == "com.jg.flashpass.dev"
+    assert {e["target"]["package_name"] for e in r.json()} == {"com.jg.flashpass.dev", "com.jg.flashpass"}

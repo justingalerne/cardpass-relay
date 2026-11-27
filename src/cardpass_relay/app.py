@@ -11,6 +11,7 @@ Privacy model ("encrypt on arrival / decrypt on request"):
 """
 
 import html
+import unicodedata
 import json
 import secrets
 import string
@@ -46,6 +47,11 @@ REFRESH_TTL = 90 * 24 * 3600
 CODE_TTL = 600
 PAIRING_TTL = 600
 GUID_CHARS = string.ascii_letters + string.digits
+
+
+def _fold(text: str) -> str:
+    """Lowercase without accents: 'Été' -> 'ete'."""
+    return "".join(c for c in unicodedata.normalize("NFD", text) if not unicodedata.combining(c)).lower()
 
 
 class Client(OAuthClientInformationFull):
@@ -363,11 +369,11 @@ LINK_PAGE = """<!doctype html><html><head>{style}<title>Open CardPass</title></h
 <script>document.getElementById("o").href = "cardpass://pair" + location.hash;</script>
 </body></html>"""
 
-# App Links: lets Android open CardPass directly from the QR link. Play-signed fingerprint
-# to be added before the Play release; staging is signed with the debug key.
+# App Links: lets Android open CardPass directly from the QR link. Play builds are signed
+# by Google (app signing key); staging is signed with the debug key.
 APP_SIGNERS = {
     "com.jg.flashpass.dev": ["D6:D9:0E:F0:91:31:C6:0A:06:1B:F8:3F:77:A3:9E:23:28:7C:B1:96:6F:3D:62:8D:4B:0F:E6:7C:34:C8:B1:11"],
-    "com.jg.flashpass": [],
+    "com.jg.flashpass": ["84:77:EF:6A:6F:95:01:BA:8C:15:49:92:AB:70:97:93:77:F6:7C:3C:9A:26:3E:09:DC:14:01:C6:66:64:7D:14"],
 }
 
 
@@ -460,21 +466,12 @@ def create_app(base_url: str, db_path: str, allowed_hosts: list[str] | None = No
     @server.tool()
     def search_cards(query: str = "", limit: int = 20) -> dict:
         """Find the user's CardPass cards whose front, back or deck contain all the words of
-        query (case-insensitive). Empty query lists cards. Returns ids usable with update_card."""
+        query (ignoring case and accents). Empty query lists cards. Returns ids usable with update_card."""
         device_id, k = _caller()
         cards, updated = _cards(store, device_id, k)
-        words = query.lower().split()
-        hits = [
-            c
-            for c in cards.values()
-            if all(
-                w
-                in " ".join(
-                    str(c.get(f, "")) for f in ("front", "back", "deck")
-                ).lower()
-                for w in words
-            )
-        ]
+        words = _fold(query).split()
+        hits = [c for c in cards.values()
+                if all(w in _fold(" ".join(str(c.get(f, "")) for f in ("front", "back", "deck"))) for w in words)]
         result: dict = {
             "total_matches": len(hits),
             "cards": hits[: max(1, min(limit, 100))],
