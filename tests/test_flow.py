@@ -281,3 +281,17 @@ def test_link_page_and_assetlinks(env):
     r = http.get("/.well-known/assetlinks.json")
     assert r.status_code == 200 and r.headers["content-type"].startswith("application/json")
     assert {e["target"]["package_name"] for e in r.json()} == {"com.jg.flashpass.dev", "com.jg.flashpass"}
+
+
+def test_phone_can_delete_all_its_data(env):
+    http, app, _ = env
+    tokens, phone = connect(http)
+    call(http, tokens["access_token"], "add_card", front="a", back="b")
+    fake_phone.upload_mirror(http, phone, [{"id": "x", "deck": "d", "front": "f", "back": "b"}])
+    auth = {"Authorization": f"Bearer {phone['device_id']}.{phone['device_secret']}"}
+    assert http.delete("/api/device", headers=auth).json() == {"ok": True}
+    store = app.state.store
+    for table in ("tokens", "inbox", "mirror", "devices"):
+        assert store.one(f"SELECT COUNT(*) FROM {table}")[0] == 0, table
+    assert call(http, tokens["access_token"], "search_cards").status_code == 401
+    assert http.get("/api/inbox", headers=auth).status_code == 401

@@ -631,6 +631,17 @@ def create_app(base_url: str, db_path: str, allowed_hosts: list[str] | None = No
         )
         return JSONResponse({"ok": True})
 
+    @server.custom_route("/api/device", methods=["DELETE"])
+    async def delete_device(request: Request) -> Response:
+        """Self-service deletion: everything the relay holds for this phone."""
+        device_id = _device_from(request, store)
+        if not device_id:
+            return JSONResponse({"error": "unauthorized"}, 401)
+        for table, column in (("tokens", "device_id"), ("codes", "device_id"), ("inbox", "device_id"),
+                              ("mirror", "device_id"), ("devices", "id")):
+            store.q(f"DELETE FROM {table} WHERE {column} = ?", device_id)
+        return JSONResponse({"ok": True})
+
     host = urlparse(base_url).netloc
     app = server.streamable_http_app(
         stateless_http=True,
