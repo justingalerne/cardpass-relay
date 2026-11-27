@@ -1,7 +1,7 @@
 # CardPass relay
 
-A small remote [MCP](https://modelcontextprotocol.io) server that lets Claude (claude.ai,
-Claude Desktop, Claude mobile, Claude Code) add, search and edit cards in
+A small remote [MCP](https://modelcontextprotocol.io) server that lets any MCP-capable
+AI assistant or agent add, search and edit cards in
 **CardPass**, an Android app that asks a few flashcards before opening distracting apps.
 
 It is open source so anyone can check what it can and cannot read.
@@ -16,8 +16,8 @@ It is open source so anyone can check what it can and cannot read.
 
 ## Connecting
 
-1. Add `https://cardpass-justin.duckdns.org/mcp` as a custom connector in Claude
-   (or `claude mcp add --transport http cardpass https://cardpass-justin.duckdns.org/mcp`).
+1. Add `https://cardpass-justin.duckdns.org/mcp` as a remote MCP connector (streamable HTTP)
+   in your assistant or agent.
 2. The sign-in page shows a QR code: point the phone's camera at it and tap **Allow**
    in CardPass. On the phone itself, tap **Open CardPass** instead.
 
@@ -35,10 +35,10 @@ no password.
 - The phone uploads a copy of its own cards already encrypted with K, so
   `search_cards` can decrypt it in memory during a request, then forget it.
 - So **at rest the relay cannot read cards**. Plaintext exists only in memory while
-  handling a request that carries K. Whoever holds a token (the Claude client you
+  handling a request that carries K. Whoever holds a token (the assistant you
   connected) can read your own cards; that is what search needs.
 - The relay still sees metadata: device id, sizes, timestamps.
-- Claude itself (Anthropic) necessarily sees the cards it writes or reads.
+- The assistant's provider necessarily sees the cards the assistant writes or reads.
 
 ## Running
 

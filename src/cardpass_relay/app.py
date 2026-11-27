@@ -1,4 +1,4 @@
-"""CardPass relay: a remote MCP server (claude.ai, Claude Desktop/mobile, Claude Code) that
+"""CardPass relay: a remote MCP server (any MCP-capable assistant or agent) that
 queues encrypted card operations for the CardPass Android app.
 
 Privacy model ("encrypt on arrival / decrypt on request"):
@@ -55,7 +55,7 @@ def _fold(text: str) -> str:
 
 
 class Client(OAuthClientInformationFull):
-    """Accepts Claude Code's loopback redirect on any port (RFC 8252 §7.3)."""
+    """Accepts native clients' loopback redirects on any port (RFC 8252 §7.3)."""
 
     def validate_redirect_uri(self, redirect_uri: AnyUrl | None) -> AnyUrl:
         if redirect_uri is not None and redirect_uri not in (self.redirect_uris or []):
@@ -357,7 +357,7 @@ PAIR_PAGE = """<!doctype html><html><head>{style}<title>Connect CardPass</title>
 setInterval(async () => {{
   const r = await fetch("{status_url}"); const j = await r.json();
   if (j.status === "approved") {{ document.getElementById("s").textContent = "Approved, returning…"; location.href = j.redirect; }}
-  if (j.status === "expired") document.getElementById("s").textContent = "Expired. Start the connection again from Claude.";
+  if (j.status === "expired") document.getElementById("s").textContent = "Expired. Start the connection again from your assistant.";
 }}, 1500);
 </script></body></html>"""
 
@@ -478,7 +478,7 @@ def create_app(base_url: str, db_path: str, allowed_hosts: list[str] | None = No
         }
         if updated is None:
             result["note"] = (
-                "the phone has not uploaded its cards yet; only cards added from Claude are listed"
+                "the phone has not uploaded its cards yet; only cards added through this connector are listed"
             )
         return result
 
@@ -489,7 +489,7 @@ def create_app(base_url: str, db_path: str, allowed_hosts: list[str] | None = No
         pid = request.path_params["pid"]
         p = provider.pairing(pid)
         if not p:
-            return HTMLResponse("<p>This connection request expired. Start again from Claude.</p>", 404)
+            return HTMLResponse("<p>This connection request expired. Start again from your assistant.</p>", 404)
         # The link carries only "pid.secret"; the phone pins the relay host and asks it for the rest.
         token = f"{pid}.{p.secret}"
         return HTMLResponse(PAIR_PAGE.format(
