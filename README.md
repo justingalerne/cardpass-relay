@@ -16,7 +16,7 @@ It is open source so anyone can check what it can and cannot read.
 
 ## Connecting
 
-1. Add `https://cardpass-justin.duckdns.org/mcp` as a remote MCP connector (streamable HTTP)
+1. Add `https://cardpass.duckdns.org/mcp` as a remote MCP connector (streamable HTTP)
    in your assistant or agent.
 2. The sign-in page shows a QR code: point the phone's camera at it and tap **Allow**
    in CardPass. On the phone itself, tap **Open CardPass** instead.

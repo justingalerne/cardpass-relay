@@ -19,7 +19,7 @@ from cardpass_relay.store import b64d, b64e, seal, unseal  # noqa: E402
 STATE = Path(__file__).with_name("fake_phone.json")
 
 
-RELAY = "https://cardpass-justin.duckdns.org"  # pinned, like the app: never taken from the link
+RELAY = "https://cardpass.duckdns.org"  # pinned, like the app: never taken from the link
 
 
 def parse_link(link: str) -> tuple[str, str]:
